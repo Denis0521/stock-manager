@@ -1,4 +1,5 @@
-// 股票庫存 PWA 代理 Worker v12.3
+// 股票庫存 PWA 代理 Worker v12.4
+// v12.4：/news 修慢來源——官方 RSS 補齊（Yahoo新聞/經濟日報/電腦王阿達/食力/遠見）、Bing 新聞備援取代易被擋的 Google、總逾時約 8 秒快速回應。
 // v12.3：新增唯讀 /news?source=<id>（TaiPress 全部 31 個新聞來源，RSS 優先、Google 新聞備援，10 分鐘快取）；既有端點行為不變。
 // v12 重點：/indices 平行抓取＋上限、TX/MTX 棄用(410)、近期整市場檔短 TTL 防快取毒化、
 // /hist /div 依交易所時區、/fund 上櫃 EPS/注意/處置、/chips 上櫃先判市場＋marginDate、
@@ -26,7 +27,7 @@ export default {
     if (url.search.length > 2048) return jsonResponse({ error: 'query_too_long' }, 414);
 
     if (path === '/health') {
-      return jsonResponse({ status: 'ok', version: 'v12.3', timestamp: Date.now() }, 200, { 'Cache-Control': 'no-store' });
+      return jsonResponse({ status: 'ok', version: 'v12.4', timestamp: Date.now() }, 200, { 'Cache-Control': 'no-store' });
     }
 
     if (path === '/indices') {
@@ -389,7 +390,7 @@ export default {
 
     if (path === '/') {
       return jsonResponse({
-        message: 'Yahoo + TWSE/TPEx Proxy Worker v12.3',
+        message: 'Yahoo + TWSE/TPEx Proxy Worker v12.4',
         endpoints: {
           '/indices?symbols=^DJI,^IXIC,^N225': 'Get indices (max 30, TX/MTX deprecated 410)',
           '/hist?symbol=0050&tf=D|W|M': 'Stock / index history candles (exchange timezone dates)',
@@ -743,23 +744,51 @@ function jsonResponse(data, status = 200, extraHeaders = {}) {
 }
 
 // ===== /news：TaiPress 新聞來源（與 TaiPress NewsSources.kt 同步，31 個）=====
-const NEWS_SOURCES = {"nownews": {"name": "NOWnews", "feeds": [], "domain": "nownews.com"}, "yahoo": {"name": "Yahoo 新聞", "feeds": [], "domain": "tw.news.yahoo.com"}, "ettoday": {"name": "ETtoday", "feeds": ["https://feeds.feedburner.com/ettoday/realtime", "https://feeds.feedburner.com/ettoday/news"], "domain": "ettoday.net"}, "tvbs": {"name": "TVBS", "feeds": [], "domain": "tvbs.com.tw"}, "cnyes": {"name": "鉅亨網", "feeds": ["https://news.cnyes.com/rss/v1/news/category/headline"], "domain": "news.cnyes.com"}, "ebc": {"name": "東森新聞", "feeds": [], "domain": "news.ebc.net.tw"}, "udn": {"name": "聯合新聞網", "feeds": ["https://udn.com/rssfeed/news/2/6638?ch=news", "https://udn.com/rssfeed/news/2/6639?ch=news"], "domain": "udn.com"}, "chinatimes": {"name": "中時新聞網", "feeds": ["https://www.chinatimes.com/rss/realtimenews.xml", "https://www.chinatimes.com/rss/focus.xml"], "domain": "chinatimes.com"}, "ltn": {"name": "自由時報", "feeds": ["https://news.ltn.com.tw/rss/all.xml", "https://news.ltn.com.tw/rss/politics.xml", "https://news.ltn.com.tw/rss/society.xml"], "domain": "ltn.com.tw"}, "setn": {"name": "三立新聞", "feeds": [], "domain": "setn.com"}, "ftv": {"name": "民視新聞", "feeds": [], "domain": "ftvnews.com.tw"}, "pts": {"name": "公視新聞", "feeds": ["https://news.pts.org.tw/xml/newsfeed.xml"], "domain": "news.pts.org.tw"}, "money": {"name": "經濟日報", "feeds": [], "domain": "money.udn.com"}, "ctee": {"name": "工商時報", "feeds": [], "domain": "ctee.com.tw"}, "yahoostock": {"name": "Yahoo 股市", "feeds": ["https://tw.stock.yahoo.com/rss?category=tw-market", "https://tw.stock.yahoo.com/rss?category=intl-markets"], "domain": "tw.stock.yahoo.com"}, "cna": {"name": "中央社", "feeds": ["https://feeds.feedburner.com/rsscna/headline", "https://feeds.feedburner.com/rsscna/politics", "https://feeds.feedburner.com/rsscna/social"], "domain": "cna.com.tw"}, "mirror": {"name": "鏡新聞", "feeds": [], "domain": "mnews.tw"}, "storm": {"name": "風傳媒", "feeds": [], "domain": "storm.mg"}, "newtalk": {"name": "新頭殼", "feeds": ["https://newtalk.tw/rss/all"], "domain": "newtalk.tw"}, "twreporter": {"name": "報導者", "feeds": ["https://www.twreporter.org/a/rss2.xml"], "domain": "twreporter.org"}, "upmedia": {"name": "上報", "feeds": [], "domain": "upmedia.mg"}, "technews": {"name": "科技新報", "feeds": ["https://technews.tw/feed/"], "domain": "technews.tw"}, "ithome": {"name": "iThome", "feeds": ["https://www.ithome.com.tw/rss"], "domain": "ithome.com.tw"}, "bnext": {"name": "數位時代", "feeds": ["https://www.bnext.com.tw/rss"], "domain": "bnext.com.tw"}, "pansci": {"name": "泛科學", "feeds": ["https://pansci.asia/feed"], "domain": "pansci.asia"}, "inside": {"name": "INSIDE", "feeds": ["https://www.inside.com.tw/feed/rss"], "domain": "inside.com.tw"}, "techbang": {"name": "T客邦", "feeds": ["https://feeds.feedburner.com/techbang"], "domain": "techbang.com"}, "koc": {"name": "電腦王阿達", "feeds": [], "domain": "kocpc.com.tw"}, "businesstoday": {"name": "今周刊", "feeds": [], "domain": "businesstoday.com.tw"}, "foodnext": {"name": "食力", "feeds": [], "domain": "foodnext.net"}, "gvm": {"name": "遠見", "feeds": [], "domain": "gvm.com.tw"}};
+const NEWS_SOURCES = {"nownews": {"name": "NOWnews", "home": "https://www.nownews.com/", "feeds": [], "domain": "nownews.com"}, "yahoo": {"name": "Yahoo 新聞", "feeds": ["https://tw.news.yahoo.com/rss"], "domain": "tw.news.yahoo.com"}, "ettoday": {"name": "ETtoday", "feeds": ["https://feeds.feedburner.com/ettoday/realtime", "https://feeds.feedburner.com/ettoday/news"], "domain": "ettoday.net"}, "tvbs": {"name": "TVBS", "home": "https://news.tvbs.com.tw/", "feeds": [], "domain": "tvbs.com.tw"}, "cnyes": {"name": "鉅亨網", "feeds": ["https://news.cnyes.com/rss/v1/news/category/headline"], "domain": "news.cnyes.com"}, "ebc": {"name": "東森新聞", "home": "https://news.ebc.net.tw/", "feeds": [], "domain": "news.ebc.net.tw"}, "udn": {"name": "聯合新聞網", "feeds": ["https://udn.com/rssfeed/news/2/6638?ch=news", "https://udn.com/rssfeed/news/2/6639?ch=news"], "domain": "udn.com"}, "chinatimes": {"name": "中時新聞網", "feeds": ["https://www.chinatimes.com/rss/realtimenews.xml", "https://www.chinatimes.com/rss/focus.xml"], "domain": "chinatimes.com"}, "ltn": {"name": "自由時報", "feeds": ["https://news.ltn.com.tw/rss/all.xml", "https://news.ltn.com.tw/rss/politics.xml", "https://news.ltn.com.tw/rss/society.xml"], "domain": "ltn.com.tw"}, "setn": {"name": "三立新聞", "home": "https://www.setn.com/", "feeds": [], "domain": "setn.com"}, "ftv": {"name": "民視新聞", "home": "https://www.ftvnews.com.tw/", "feeds": [], "domain": "ftvnews.com.tw"}, "pts": {"name": "公視新聞", "feeds": ["https://news.pts.org.tw/xml/newsfeed.xml"], "domain": "news.pts.org.tw"}, "money": {"name": "經濟日報", "feeds": ["https://money.udn.com/rssfeed/news/1001/5588?ch=money"], "domain": "money.udn.com"}, "ctee": {"name": "工商時報", "home": "https://www.ctee.com.tw/", "feeds": [], "domain": "ctee.com.tw"}, "yahoostock": {"name": "Yahoo 股市", "feeds": ["https://tw.stock.yahoo.com/rss?category=tw-market", "https://tw.stock.yahoo.com/rss?category=intl-markets"], "domain": "tw.stock.yahoo.com"}, "cna": {"name": "中央社", "feeds": ["https://feeds.feedburner.com/rsscna/headline", "https://feeds.feedburner.com/rsscna/politics", "https://feeds.feedburner.com/rsscna/social"], "domain": "cna.com.tw"}, "mirror": {"name": "鏡新聞", "home": "https://www.mnews.tw/", "feeds": [], "domain": "mnews.tw"}, "storm": {"name": "風傳媒", "home": "https://www.storm.mg/", "feeds": [], "domain": "storm.mg"}, "newtalk": {"name": "新頭殼", "feeds": ["https://newtalk.tw/rss/all"], "domain": "newtalk.tw"}, "twreporter": {"name": "報導者", "feeds": ["https://www.twreporter.org/a/rss2.xml"], "domain": "twreporter.org"}, "upmedia": {"name": "上報", "home": "https://www.upmedia.mg/", "feeds": [], "domain": "upmedia.mg"}, "technews": {"name": "科技新報", "feeds": ["https://technews.tw/feed/"], "domain": "technews.tw"}, "ithome": {"name": "iThome", "feeds": ["https://www.ithome.com.tw/rss"], "domain": "ithome.com.tw"}, "bnext": {"name": "數位時代", "feeds": ["https://www.bnext.com.tw/rss"], "domain": "bnext.com.tw"}, "pansci": {"name": "泛科學", "feeds": ["https://pansci.asia/feed"], "domain": "pansci.asia"}, "inside": {"name": "INSIDE", "feeds": ["https://www.inside.com.tw/feed/rss"], "domain": "inside.com.tw"}, "techbang": {"name": "T客邦", "feeds": ["https://feeds.feedburner.com/techbang"], "domain": "techbang.com"}, "koc": {"name": "電腦王阿達", "feeds": ["https://www.kocpc.com.tw/feed"], "domain": "kocpc.com.tw"}, "businesstoday": {"name": "今周刊", "home": "https://www.businesstoday.com.tw/", "feeds": [], "domain": "businesstoday.com.tw"}, "foodnext": {"name": "食力", "feeds": ["https://www.foodnext.net/rss"], "domain": "foodnext.net"}, "gvm": {"name": "遠見", "feeds": ["https://www.gvm.com.tw/rss"], "domain": "gvm.com.tw"}};
 
-// 照 TaiPress NewsRepository 邏輯：先抓 RSS feeds，全部沒內容才用 Google 新聞 site:domain 備援
+// 抓取順序：官方 RSS feeds → Bing 新聞 site: 備援 → Google 新聞備援（最後手段）。
+// Google 對機房 IP 常擋下且回應慢（曾拖 22 秒），Bing 實測約 2-3 秒可回；
+// 全程以 deadline 控制總時間約 8 秒，成功或失敗都快速回應，不讓前端無限轉圈。
+const NEWS_UA = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36 TaiPress/1.0';
+async function fetchNewsText(url, ms, useCache) {
+  try {
+    const r = await fetch(url, {
+      headers: { 'User-Agent': NEWS_UA, 'Accept-Language': 'zh-TW,zh;q=0.9' },
+      // 備援（Bing/Google）不快取：被擋的驗證頁若被快取，10 分鐘內重試都拿同一頁
+      cf: useCache ? cfCache(600) : { cacheTtl: 0, cacheEverything: false },
+      signal: AbortSignal.timeout(Math.max(500, ms))
+    });
+    if (!r.ok) return null;
+    return await r.text();
+  } catch (e) { return null; }
+}
 async function fetchNewsSource(src) {
+  const deadline = Date.now() + 8000;
+  const left = () => deadline - Date.now();
   let items = [];
-  if (src.feeds.length) {
-    const texts = await Promise.all(src.feeds.map(u => fetchTextCached(u, 600)));
+  if (src.feeds.length && left() > 500) {
+    const texts = await Promise.all(src.feeds.map(u => fetchNewsText(u, Math.min(4000, left()), true)));
     for (const t of texts) if (t) items.push(...parseRssItems(t, false));
   }
-  if (!items.length && src.domain) {
+  if (!items.length && src.home && left() > 800) {
+    // 無官方 RSS 的來源直接解析首頁新聞連結（實測 NOWnews/TVBS/風傳媒等首頁伺服器端渲染可抓）
+    const t = await fetchNewsText(src.home, Math.min(4500, left()), true);
+    if (t) items = parseHomeLinks(t, src);
+  }
+  if (!items.length && src.domain && left() > 800) {
+    // Bing 與 Google 平行競速，誰先回有內容就用誰；兩邊都不快取，失敗下次可再試
+    const b = 'https://www.bing.com/news/search?q=site:' + src.domain + '&format=rss&setlang=zh-TW&cc=TW';
     const g = 'https://news.google.com/rss/search?q=site:' + src.domain + '+when:2d&hl=zh-TW&gl=TW&ceid=TW:zh-Hant';
-    // Google 新聞對機房 IP 偶爾擋下，換 TaiPress 的手機 UA 重試幾次
-    for (let attempt = 0; attempt < 3 && !items.length; attempt++) {
-      const t = await fetchTextCached(g, 600,
-        'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36 TaiPress/1.0');
-      if (t) items = parseRssItems(t, true);
-    }
+    const budget = left();
+    const attempts = [b, g].map(u => fetchNewsText(u, budget, false)
+      .then(t => (t ? parseRssItems(t, true) : [])));
+    items = await new Promise(resolve => {
+      let pending = attempts.length, done = false;
+      const finish = v => { if (!done) { done = true; resolve(v); } };
+      attempts.forEach(a => a.then(v => { if (v.length) finish(v); else if (--pending === 0) finish([]); })
+        .catch(() => { if (--pending === 0) finish([]); }));
+      setTimeout(() => finish([]), budget);
+    });
   }
   const seen = new Set();
   return items
@@ -767,6 +796,25 @@ async function fetchNewsSource(src) {
     .sort((a, b) => (b.ts || 0) - (a.ts || 0))
     .slice(0, 60)
     .map(i => ({ title: i.title, link: i.link, source: src.name, ts: i.ts || null }));
+}
+
+
+// 首頁連結解析：同網域、標題夠長、去重；排除 App 下載/登入等非新聞連結
+function parseHomeLinks(html, src) {
+  const out = [], seen = new Set();
+  const re = /<a[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g;
+  let m;
+  while ((m = re.exec(html)) && out.length < 60) {
+    let link = decodeXmlText(m[1]);
+    try { link = new URL(link, src.home).href; } catch (e) { continue; }
+    if (!link.includes(src.domain)) continue;
+    if (/app_setup|download|login|member|subscribe|privacy|about/i.test(link)) continue;
+    const title = decodeXmlText(m[2]);
+    if (title.length < 12 || seen.has(link)) continue;
+    seen.add(link);
+    out.push({ title, link, ts: null });
+  }
+  return out;
 }
 
 function decodeXmlText(s) {
@@ -796,6 +844,9 @@ function parseRssItems(xml, googleMode) {
       const m = b.match(/<link[^>]*href="([^"]+)"/);
       if (m) link = decodeXmlText(m[1]);
     }
+    // Bing 新聞連結是 apiclick 包裝，取出 url= 參數才是原文網址
+    const bm = link.match(/bing\.com\/news\/apiclick[^?]*\?[^"]*?[?&]url=([^&"]+)/i);
+    if (bm) { try { link = decodeURIComponent(bm[1]); } catch (e) {} }
     const dateStr = tag('pubDate') || tag('published') || tag('updated') || tag('dc:date');
     let ts = dateStr ? Date.parse(dateStr) : NaN;
     if (isNaN(ts) && dateStr) ts = Date.parse(dateStr.replace(' ', 'T') + '+08:00'); // 無時區當台北時間
