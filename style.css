@@ -156,11 +156,12 @@ button:not(.btn-theme):not(.btn-adv):not(.btn-add-hdr):not(.btn-glass-circle):ac
 
 /* ========================================================= 📈 指數板塊：下拉選單（預設）／原先橫列 ========================================================= */
 .summary.idx-panel { padding: 12px 10px; }
-.idx-head-val { font-size: 16px; white-space: nowrap; }
+.idx-panel-head .lab { white-space: nowrap; flex: none; margin-right: 8px; }
+.sum-row .idx-head-val { font-size: 15px; white-space: nowrap; letter-spacing: -0.3px; }
 .idx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 @media (min-width: 768px) {
   .idx-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .idx-head-val { font-size: 19px; }
+  .sum-row .idx-head-val { font-size: 19px; }
 }
 @media (min-width: 1100px) { .idx-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .idx-card-box { min-width: 0; padding: 8px; text-align: left; user-select: none; transition: transform 0.2s, opacity 0.2s; display: flex; flex-direction: column; justify-content: center; border: 1px solid var(--border-light); border-radius: 12px; background: var(--row-alt, var(--bg)); }
@@ -700,3 +701,5 @@ body.tech .modal { background: linear-gradient(160deg, color-mix(in srgb, var(--
 #listBody .srow.dragging { position: relative; z-index: 5; box-shadow: 0 6px 18px rgba(0,0,0,.28); outline: 2px solid var(--accent); outline-offset: -2px; transform: scale(1.01); transition: box-shadow .15s, transform .15s; }
 #listBody .srow.dragging, #listBody .srow.dragging > div:nth-child(1) { background: var(--bg-card) !important; }
 body.row-sorting, body.row-sorting * { -webkit-user-select: none; user-select: none; cursor: grabbing !important; }
+
+button:focus-visible, [tabindex]:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
